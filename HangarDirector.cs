@@ -1,5 +1,7 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using BepInEx.Configuration;
 using HarmonyLib;
@@ -158,8 +160,9 @@ namespace SpawnDirector
             });
 
             List<Location> allLocations = new List<Location>(64);
-            BuildLocations(grounds, "1. Ground", isShip: false, allLocations);
-            BuildLocations(ships, "2. Ship", isShip: true, allLocations);
+            Dictionary<string, List<(string HangarName, AircraftDefinition Aircraft)>> pendingByUnit = ReadBlueprinterPendingHangars();
+            BuildLocations(grounds, "1. Ground", isShip: false, pendingByUnit, allLocations);
+            BuildLocations(ships, "2. Ship", isShip: true, pendingByUnit, allLocations);
             LocationCount = allLocations.Count;
 
             int acCount = Aircraft.Length;
@@ -206,7 +209,47 @@ namespace SpawnDirector
             }
         }
 
-        private static void BuildLocations(List<UnitDefinition> units, string prefix, bool isShip, List<Location> dest)
+        private static Dictionary<string, List<(string HangarName, AircraftDefinition Aircraft)>> ReadBlueprinterPendingHangars()
+        {
+            var map = new Dictionary<string, List<(string, AircraftDefinition)>>(StringComparer.Ordinal);
+            Type handlerType = AccessTools.TypeByName("Blueprinter.Ops.OpAddAircraftToHangarsHandler");
+            FieldInfo pendingField = handlerType != null ? AccessTools.Field(handlerType, "Pending") : null;
+            if (pendingField == null || !(pendingField.GetValue(null) is IList pendingList))
+            {
+                return map;
+            }
+
+            for (int i = 0; i < pendingList.Count; i++)
+            {
+                if (!(pendingList[i] is ITuple tuple) || tuple.Length < 3) continue;
+                if (!(tuple[0] is string unitJsonKey) || !(tuple[1] is string hangarName) || !(tuple[2] is AircraftDefinition ac) || ac == null)
+                {
+                    continue;
+                }
+
+                if (!map.TryGetValue(unitJsonKey, out List<(string, AircraftDefinition)> list))
+                {
+                    list = new List<(string, AircraftDefinition)>(4);
+                    map[unitJsonKey] = list;
+                }
+                list.Add((hangarName, ac));
+            }
+            return map;
+        }
+
+        private static string CleanHangarName(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return string.Empty;
+            int idx = name.IndexOf(" (", StringComparison.Ordinal);
+            return idx >= 0 ? name.Substring(0, idx) : name;
+        }
+
+        private static void BuildLocations(
+            List<UnitDefinition> units,
+            string prefix,
+            bool isShip,
+            Dictionary<string, List<(string HangarName, AircraftDefinition Aircraft)>> pendingByUnit,
+            List<Location> dest)
         {
             Dictionary<string, int> totals = new Dictionary<string, int>(StringComparer.Ordinal);
             Dictionary<string, int> indices = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -248,23 +291,38 @@ namespace SpawnDirector
                     {
                         for (int n = 0; n < nativeArr.Length; n++)
                         {
-                            AircraftDefinition nad = nativeArr[n];
-                            if (nad == null) continue;
-                            nativeSet.Add(nad);
+                            AddDefaultAircraft(nativeArr[n]);
+                        }
+                    }
 
-                            if (nad.length > maxL) maxL = nad.length;
-                            if (nad.width > maxW) maxW = nad.width;
+                    if (!string.IsNullOrEmpty(def.jsonKey) && pendingByUnit.TryGetValue(def.jsonKey, out List<(string HangarName, AircraftDefinition Aircraft)> pendingForUnit))
+                    {
+                        string cleanHangarName = CleanHangarName(hangar.name);
+                        for (int p = 0; p < pendingForUnit.Count; p++)
+                        {
+                            if (string.Equals(pendingForUnit[p].HangarName, cleanHangarName, StringComparison.OrdinalIgnoreCase))
+                            {
+                                AddDefaultAircraft(pendingForUnit[p].Aircraft);
+                            }
+                        }
+                    }
 
-                            if (nad.aircraftParameters != null && nad.aircraftParameters.verticalLanding)
-                            {
-                                allowsVTOL = true;
-                            }
-                            else
-                            {
-                                allowsFixed = true;
-                                unitHasFixed = true;
-                                if (nad.height > maxFixedH) maxFixedH = nad.height;
-                            }
+                    void AddDefaultAircraft(AircraftDefinition nad)
+                    {
+                        if (nad == null || !nativeSet.Add(nad)) return;
+
+                        if (nad.length > maxL) maxL = nad.length;
+                        if (nad.width > maxW) maxW = nad.width;
+
+                        if (nad.aircraftParameters != null && nad.aircraftParameters.verticalLanding)
+                        {
+                            allowsVTOL = true;
+                        }
+                        else
+                        {
+                            allowsFixed = true;
+                            unitHasFixed = true;
+                            if (nad.height > maxFixedH) maxFixedH = nad.height;
                         }
                     }
 
