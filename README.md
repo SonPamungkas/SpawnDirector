@@ -16,6 +16,10 @@ Combined 2 of my outdated mods- hangar spawn control from `Spawn Control` with a
   - Derives default modded aircraft permissions from each hangar's measured footprint and `verticalLanding` capability.
   - Evaluates faction restrictions against the hangar's actual owning `FactionHQ`.
   - Caches `Hangar.GetAvailableAircraft()` results per hangar via `ConditionalWeakTable` and invalidates only when settings change.
+
+<img width="500" height="300" alt="image" src="https://github.com/user-attachments/assets/9fe6a628-12fc-4f43-96a4-8b30b0f30a02" />
+<img width="500" height="300" alt="image" src="https://github.com/user-attachments/assets/6321e0d2-cdfc-4831-ba31-ef95ce277b02" />
+
 - **Air & Ground Supply Equalization (`3. Aircraft Equalization`, `4. Vehicle Equalization`)**:
   - Snapshots pure-vanilla definitions at `Encyclopedia.AfterLoad` (before mod loaders mutate `Encyclopedia`).
   - Equalizes modded aircraft by `rankRequired` tier on `FactionHQ.OnMissionLoad` and `FactionHQ.AddSupplyUnit` (covering both `Factory.Produce` and `FactionHQ.AddConvoy`), using per-HQ fractional remainder accumulation and removing matched modded aircraft from `restrictedAircraft`.
