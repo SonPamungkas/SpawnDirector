@@ -59,22 +59,24 @@ namespace SpawnDirector
             vanillaVehiclesByLabel.Clear();
             stationaryVehicles.Clear();
 
-            const string airSec = "3. Aircraft Equalization & Faction";
-            const string groundSec = "4. Ground Equalization & Spawning";
+            const string airSec = "3. Aircraft Equalization";
+            const string groundSec = "4. Vehicle Equalization";
+            const string factionSec = "5. Faction Control";
 
             AcceptableValueList<string> factionDropdown = new AcceptableValueList<string>(SpawnDirectorPlugin.FactionOptions);
             Dictionary<int, List<AircraftDefinition>> vanillaRanks = new Dictionary<int, List<AircraftDefinition>>();
             Dictionary<int, List<AircraftItem>> moddedRanks = new Dictionary<int, List<AircraftItem>>();
 
             AircraftItem[] aircraft = HangarDirector.Aircraft;
-            int order = aircraft.Length * 3;
+            int order = aircraft.Length * 2;
+            int fOrder = (aircraft.Length + enc.vehicles.Count) * 2;
 
             for (int i = 0; i < aircraft.Length; i++)
             {
                 AircraftItem ac = aircraft[i];
-                ac.FactionEntry = config.Bind(airSec, $"{ac.Label} Faction", "All",
+                ac.FactionEntry = config.Bind(factionSec, $"{ac.Label} Faction", "All",
                     new ConfigDescription($"Faction availability for {ac.Label}.", factionDropdown,
-                    new ConfigurationManagerAttributes { Order = order-- }));
+                    new ConfigurationManagerAttributes { Order = fOrder-- }));
 
                 if (ac.IsSpecial) continue;
 
@@ -149,7 +151,7 @@ namespace SpawnDirector
             moddedDefs.Sort((a, b) => string.Compare(a.unitName, b.unitName, StringComparison.OrdinalIgnoreCase));
             AcceptableValueList<string> vehicleDropdown = new AcceptableValueList<string>(vehicleOptions);
             ModdedVehicles = new VehicleItem[moddedDefs.Count];
-            int vOrder = moddedDefs.Count * 3;
+            int vOrder = moddedDefs.Count * 2;
 
             for (int i = 0; i < moddedDefs.Count; i++)
             {
@@ -169,9 +171,9 @@ namespace SpawnDirector
                     Multiplier = config.Bind(groundSec, $"{label} Multiplier", 1f,
                         new ConfigDescription($"Supply multiplier for {label}.", new AcceptableValueRange<float>(0f, 10f),
                         new ConfigurationManagerAttributes { Order = vOrder-- })),
-                    FactionEntry = config.Bind(groundSec, $"{label} Faction", "All",
+                    FactionEntry = config.Bind(factionSec, $"{label} Faction", "All",
                         new ConfigDescription($"Faction availability for {label}.", factionDropdown,
-                        new ConfigurationManagerAttributes { Order = vOrder-- }))
+                        new ConfigurationManagerAttributes { Order = fOrder-- }))
                 };
             }
         }
