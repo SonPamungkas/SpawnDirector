@@ -74,10 +74,6 @@ namespace SpawnDirector
             for (int i = 0; i < aircraft.Length; i++)
             {
                 AircraftItem ac = aircraft[i];
-                ac.FactionEntry = config.Bind(factionSec, $"{ac.Label} Faction", "All",
-                    new ConfigDescription($"Faction availability for {ac.Label}.", factionDropdown,
-                    new ConfigurationManagerAttributes { Order = fOrder-- }));
-
                 if (ac.IsSpecial) continue;
 
                 if (ac.IsVanilla)
@@ -170,11 +166,25 @@ namespace SpawnDirector
                         new ConfigurationManagerAttributes { Order = vOrder-- })),
                     Multiplier = config.Bind(groundSec, $"{label} Multiplier", 1f,
                         new ConfigDescription($"Supply multiplier for {label}.", new AcceptableValueRange<float>(0f, 10f),
-                        new ConfigurationManagerAttributes { Order = vOrder-- })),
-                    FactionEntry = config.Bind(factionSec, $"{label} Faction", "All",
-                        new ConfigDescription($"Faction availability for {label}.", factionDropdown,
-                        new ConfigurationManagerAttributes { Order = fOrder-- }))
+                        new ConfigurationManagerAttributes { Order = vOrder-- }))
                 };
+            }
+
+            
+            for (int i = 0; i < aircraft.Length; i++)
+            {
+                AircraftItem ac = aircraft[i];
+                ac.FactionEntry = config.Bind(factionSec, $"{ac.Label} Faction", "All",
+                    new ConfigDescription($"Faction availability for {ac.Label}.", factionDropdown,
+                    new ConfigurationManagerAttributes { Order = fOrder-- }));
+            }
+
+            for (int i = 0; i < ModdedVehicles.Length; i++)
+            {
+                VehicleItem mv = ModdedVehicles[i];
+                mv.FactionEntry = config.Bind(factionSec, $"{mv.Label} Faction", "All",
+                    new ConfigDescription($"Faction availability for {mv.Label}.", factionDropdown,
+                    new ConfigurationManagerAttributes { Order = fOrder-- }));
             }
         }
 
